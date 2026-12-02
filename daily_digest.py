@@ -60,7 +60,14 @@ DIGEST_PROMPT = (
 def api_key():
     k = os.environ.get("HINDSIGHT_API_KEY")
     if not k:
-        sys.exit("ERROR: HINDSIGHT_API_KEY is not set")
+        env_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+        if os.path.exists(env_file):
+            for line in open(env_file, encoding="utf-8"):
+                line = line.strip()
+                if line.startswith("HINDSIGHT_API_KEY="):
+                    k = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not k:
+        sys.exit("ERROR: HINDSIGHT_API_KEY is not set (env or .env file)")
     return k
 
 
@@ -184,7 +191,9 @@ def git_push(worktree, date_str, md_path):
         return "noop"
     push = run_git(worktree, ["push", "origin", "YSB_Agents"])
     if push.returncode != 0:
-        raise RuntimeError("git push failed: %s%s" % (push.stdout, push.stderr))
+        print("      WARN: git push failed (Hindsight write-back already done): %s%s"
+              % (push.stdout, push.stderr))
+        return "push-failed"
     return "pushed"
 
 
